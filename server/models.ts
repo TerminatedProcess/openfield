@@ -20,7 +20,7 @@
  */
 
 import { LTX25_ENV, LTX25_STOCK, ltx25Overrides, type Ltx25Slot } from './graphs/ltxfiles.js';
-import { H3_MODELS, H3_TEXT_ENCODER_ENV, h3TextEncoderOverride } from './graphs/h3.js';
+import { H3_MODELS, H3_MODEL_ENV, H3_TEXT_ENCODER_ENV, h3ModelOverride, h3TextEncoderOverride } from './graphs/h3.js';
 import { ENCODER_ENV, ENCODER_SLOTS, ENCODER_STOCK, encoderOverride } from './graphs/encoders.js';
 import { QWEN_IMAGE_ENV, QWEN_IMAGE_STOCK, isQwen21, qwenImageDefault, qwenImageOverride } from './graphs/stills.js';
 
@@ -513,6 +513,10 @@ export function activeBundles(env: NodeJS.ProcessEnv = process.env): Bundle[] {
   for (const s of Object.keys(ltx) as Ltx25Slot[]) swaps.set(LTX25_STOCK[s], { file: ltx[s]!, env: LTX25_ENV[s] });
   const h3Encoder = h3TextEncoderOverride(env);
   if (h3Encoder) swaps.set(H3_MODELS.clip, { file: h3Encoder, env: H3_TEXT_ENCODER_ENV });
+  for (const f of ['fl2va', 'ref2va'] as const) {
+    const file = h3ModelOverride(f, env);
+    if (file) swaps.set(H3_MODELS[f], { file, env: H3_MODEL_ENV[f] });
+  }
   for (const s of ENCODER_SLOTS) {
     const file = encoderOverride(s, env);
     if (file) swaps.set(ENCODER_STOCK[s], { file, env: ENCODER_ENV[s] });

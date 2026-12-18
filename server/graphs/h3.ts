@@ -183,6 +183,19 @@ export const H3_MODELS = {
 };
 
 /**
+ * OPENFIELD_H3_FL2VA_MODEL / OPENFIELD_H3_REF2VA_MODEL swap the stock H3
+ * diffusion models for another file of the same family in
+ * models/diffusion_models/ (another quantization, e.g. int8 on a card without
+ * FP8 speedups), named as ComfyUI lists it. Checked for, never downloaded.
+ */
+export const H3_MODEL_ENV = { fl2va: 'OPENFIELD_H3_FL2VA_MODEL', ref2va: 'OPENFIELD_H3_REF2VA_MODEL' } as const;
+
+/** The configured H3 diffusion model for a family, or '' when the stock one is in use. */
+export function h3ModelOverride(family: 'fl2va' | 'ref2va', env: NodeJS.ProcessEnv = process.env): string {
+  return (env[H3_MODEL_ENV[family]] ?? '').trim();
+}
+
+/**
  * OPENFIELD_H3_TEXT_ENCODER swaps the stock H3 text encoder for another file in
  * models/text_encoders/ (an abliterated build, another quantization). The value
  * is the name exactly as ComfyUI lists it, subfolder prefix included. Read when
@@ -235,7 +248,7 @@ export function buildH3Graph(p: H3Params): Record<string, unknown> {
     ? turbo.unet
     : p.checkpoint && p.checkpoint.includes(`minimax_h3_${family}`)
       ? p.checkpoint
-      : H3_MODELS[family];
+      : h3ModelOverride(family) || H3_MODELS[family];
   // A distill LoRA wins over a hand-picked extraLora: the distill and its sigma
   // shift are a matched pair, and stacking a second LoRA on top muddies both.
   // A whole-model preset has no distill LoRA, so the hand-picked one stays.

@@ -27,7 +27,7 @@ import { editVariants } from '../src/catalog.js';
 import { buildMirrorGraph, type MirrorControl } from '../server/graphs/mirror.js';
 import { buildReshootGraph, buildReshootWarpPreviewGraph } from '../server/graphs/reshoot.js';
 import { buildDreamGraph, buildRedrawGraph, buildSharpenGraph, redrawBatch } from '../server/graphs/upscale.js';
-import { H3_TEXT_ENCODER_ENV, buildH3Graph, snapH3Length } from '../server/graphs/h3.js';
+import { H3_MODEL_ENV, H3_TEXT_ENCODER_ENV, buildH3Graph, snapH3Length } from '../server/graphs/h3.js';
 import { clearEncoderOverrides } from '../server/graphs/encoders.js';
 import { QWEN_IMAGE_ENV } from '../server/graphs/stills.js';
 import { buildLtxGraph } from '../server/graphs/ltx.js';
@@ -586,6 +586,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // server/graphs/encoders.ts, QWEN_IMAGE_ENV in server/graphs/stills.ts).
   clearLtx25Overrides();
   delete process.env[H3_TEXT_ENCODER_ENV];
+  for (const v of Object.values(H3_MODEL_ENV)) delete process.env[v];
   clearEncoderOverrides();
   delete process.env[QWEN_IMAGE_ENV];
   writeAll();
