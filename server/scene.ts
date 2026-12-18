@@ -210,11 +210,13 @@ async function* sseData(body: ReadableStream<Uint8Array>): AsyncGenerator<string
 async function planOnLlm(scene: string, want: number, think: boolean, progress: PlanProgress): Promise<{ raw: string; note?: string }> {
   const effort = LLM_REASONING || (think ? '' : 'none');
   if (!LLM) throw new Error('OPENFIELD_LLM_URL is not set');
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  // X-GPU-Start: a GPU gatekeeper in front of the server (gpu-gate) starts a stopped LLM for this request
+  // instead of answering 503; other servers ignore it. Starting can take a while, so /models waits as long.
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'X-GPU-Start': '1' };
   if (LLM_KEY) headers.Authorization = `Bearer ${LLM_KEY}`;
   let model = LLM_MODEL;
   if (!model) {
-    const r = await fetch(`${LLM}/models`, { headers, signal: AbortSignal.timeout(5000) });
+    const r = await fetch(`${LLM}/models`, { headers, signal: AbortSignal.timeout(LLM_IDLE) });
     if (!r.ok) throw new Error(`${LLM}/models answered ${r.status}`);
     const list = (await r.json()) as { data?: { id?: string }[] };
     // A server with one model (llama-server) is asked as it is. One that lists several (LM Studio lists
