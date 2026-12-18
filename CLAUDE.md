@@ -124,7 +124,9 @@ than downloading silently past them.
   (`server/graphs/ltxfiles.ts`), the H3 text encoder when
   `OPENFIELD_H3_TEXT_ENCODER` is set (`server/graphs/h3.ts`), and the Qwen,
   FLUX.2, Z-Image and Gemma 3 text encoders when `OPENFIELD_*_TEXT_ENCODER` is
-  set (`server/graphs/encoders.ts`): then the configured names count.
+  set (`server/graphs/encoders.ts`), and the Qwen-Image diffusion model when
+  `OPENFIELD_QWEN_IMAGE_MODEL` is set (`server/graphs/stills.ts`; a `.gguf`
+  loads through UnetLoaderGGUF): then the configured names count.
 - **`COMFY_MODELS_DIR` is not necessarily where ComfyUI reads from.** ComfyUI's
   `extra_model_paths.yaml` frequently redirects model folders to another drive.
   The installer therefore asks the running engine what it can see and only falls
@@ -148,6 +150,8 @@ than downloading silently past them.
   `shotlist:check`, `mcp:check`. Others in `scripts/` (`test-phone.ts`, `sdk-smoke.ts`, `sse-probe.ts`) and `mcp:smoke` run via `npx tsx <file>` and may need a live server/engine.
 - `npm run workflows`: regenerate `workflows/*.json` + `workflows/README.md` from the graph builders. Deterministic; re-run after changing any builder (`test:ltxfiles` fails if the committed JSON drifts).
 - `npm run docs:models`: regenerate `docs/MODELS.md` from `server/models.ts`.
+- `npm run presets [-- <ids>]`: render motion-preset previews into `public/presets/` through a running server (LTX-2.5).
+- `npm run mcp`: start the MCP server (needs the OpenField server running).
 
 ## Architecture
 
@@ -166,4 +170,5 @@ src/ (React 19 + Vite) --HTTP /api, WS /live--> server/index.ts (Fastify)
 - **Frontend**: no router lib; `src/router.ts` keeps all page/picker state in the URL. One page per app in `src/pages/`; `src/api.ts` is the client + socket; `src/catalog.ts` / `src/presets.ts` hold presets shared with MCP.
 - **MCP** (`mcp/server.ts`): an MCP client of the running OpenField HTTP API. `mcp/bodies.ts` must produce byte-identical request bodies to the pages; `npm run mcp:check` extracts the literals from `src/pages/*.tsx` and fails on drift, so change both together.
 - **Judge mode** (`server/judge.ts`): password-gated hosted preview (RunPod, `deploy/runpod`, `docs/RUNPOD.md`) with a render cap; the normal server refuses foreign `Host` headers.
+- **Scene planner** (`server/scene.ts`): asks the OpenAI-compatible server in `OPENFIELD_LLM_URL` first (optional), then falls back to Ollama/the engine.
 - `server/phone.ts` runs a separate listener (:3162) only while a Mirror QR code is shown.
