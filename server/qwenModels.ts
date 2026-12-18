@@ -5,11 +5,13 @@
  * can never name a path; ComfyUI would refuse any other value anyway.
  */
 import { comboOptions } from './comfy.js';
-import { NUNCHAKU_LORA_NODE, QWEN_IMAGE_STOCK, qwenImageDefault, qwenLoaderFor, type QwenLoader } from './graphs/stills.js';
+import { NUNCHAKU_LORA_NODE, QWEN_IMAGE_STOCK, isQwen21, qwenImageDefault, qwenLoaderFor, type QwenLoader } from './graphs/stills.js';
 
 export interface QwenModel {
   name: string;
   loader: QwenLoader;
+  /** Qwen-Image 2.1 (its own graph, encoder and LoRA family) rather than 1.x / 2512. */
+  v21: boolean;
   /** The one a take runs when it names none (OPENFIELD_QWEN_IMAGE_MODEL, else stock). */
   isDefault: boolean;
 }
@@ -34,11 +36,13 @@ export async function listQwenModels(fresh = false): Promise<QwenModels> {
     comboOptions(NUNCHAKU_LORA_NODE, 'lora_name_1'),
   ]);
   const def = qwenImageDefault();
-  const names = [...new Set([...unets, ...ggufs])].filter((n) => isQwenImage(n) || n === def || n === QWEN_IMAGE_STOCK);
+  const names = [...new Set([...unets, ...ggufs])].filter((n) => isQwenImage(n) || isQwen21(n) || n === def || n === QWEN_IMAGE_STOCK);
   const models = names
-    // A Nunchaku file only loads once ComfyUI-nunchaku is installed.
-    .filter((n) => qwenLoaderFor(n) !== 'nunchaku' || nunchaku.includes(n))
-    .map((name) => ({ name, loader: qwenLoaderFor(name), isDefault: name === def }))
+    // A Nunchaku file only loads once ComfyUI-nunchaku is installed, and its loader is 1.x only.
+    // ComfyUI-GGUF refuses a 2.1 GGUF ("Unexpected architecture type 'qwen_image21'", checked 2026-12-18).
+    .filter((n) => qwenLoaderFor(n) !== 'nunchaku' || (nunchaku.includes(n) && !isQwen21(n)))
+    .filter((n) => !(qwenLoaderFor(n) === 'gguf' && isQwen21(n)))
+    .map((name) => ({ name, loader: qwenLoaderFor(name), v21: isQwen21(name), isDefault: name === def }))
     .sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.name.localeCompare(b.name));
   const value = { models, nunchakuLoras: stack.length > 0 };
   cache = { at: Date.now(), value };

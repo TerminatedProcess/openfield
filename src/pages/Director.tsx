@@ -21,7 +21,7 @@ import Viewer, { recreate, remove } from '../Viewer';
 import { MentionBox } from '../Mention';
 import { useCast } from '../castStore';
 import { LoraChips, useLoraPicks } from '../Loras';
-import { QwenModelChip, useQwenModel } from '../QwenModel';
+import { QwenModelChip, useQwenFamily, useQwenModel } from '../QwenModel';
 
 type Picks = Record<string, string>;
 type Mode = 'image' | 'video' | 'scene';
@@ -43,8 +43,10 @@ export default function DirectorPage() {
   const [aspect, setAspect] = useState<AspectId>('16:9');
   const [count, setCount] = useState(mode === 'image' ? 2 : 1);
   const [imageModel, setImageModel] = useState<'qwen' | 'flux2'>('qwen');
-  const [loras, setLoras] = useLoraPicks(imageModel);
   const [qwenModel, setQwenModel] = useQwenModel();
+  const qwenFamily = useQwenFamily(qwenModel);
+  const loraFamily = imageModel === 'qwen' ? qwenFamily : imageModel;
+  const [loras, setLoras] = useLoraPicks(loraFamily);
   const [move, setMove] = useState('push-in');
   const [seconds, setSeconds] = useState(5);
   const [audio, setAudio] = useState(false);
@@ -326,7 +328,7 @@ export default function DirectorPage() {
               <Stepper value={count} min={1} max={4} onChange={setCount} fmt={(v) => `${v}/4`} />
               {mode === 'video' && <span className="chip" style={{ gap: 10 }}><Icon name="audio" size={14} />Sound <Switch on={audio && ramp === 'linear'} onChange={setAudio} label="sound" /></span>}
               {mode === 'image' && imageModel === 'qwen' && <QwenModelChip value={qwenModel} onChange={setQwenModel} />}
-              {mode === 'image' && <LoraChips family={imageModel} value={loras} onChange={setLoras} />}
+              {mode === 'image' && <LoraChips family={loraFamily} value={loras} onChange={setLoras} />}
             </div>
             <button type="button" className="generate" style={{ marginTop: 'auto' }} disabled={busy || !canGo} onClick={() => void go()}>
               <span>{busy ? 'Queuing...' : mode === 'image' ? 'Make frames' : 'Shoot'}</span>

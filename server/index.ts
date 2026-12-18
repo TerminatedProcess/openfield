@@ -19,7 +19,7 @@ import { buildLtxGraph } from './graphs/ltx.js';
 import { buildLtx25Graph, ltx25EffectiveSize, ltx25Mode, LTX25_FPS, snapFrames } from './graphs/ltx25.js';
 import { applyPost } from './graphs/director.js';
 import { advance, cleanScene, getPlan, initScenes, plannerReasoningOverride, postBlockingReason, shootScene, shotsOf, startPlan, waitingCuts } from './scene.js';
-import { buildStillsGraph } from './graphs/stills.js';
+import { buildStillsGraph, isQwen21, qwenImageDefault } from './graphs/stills.js';
 import { listUserLoras, pickLoras, type LoraFamily } from './loras.js';
 import { listQwenModels, pickQwenModel } from './qwenModels.js';
 import { buildDreamGraph, buildRedrawGraph, buildSharpenGraph, redrawBatch, type UpscaleSource } from './graphs/upscale.js';
@@ -740,7 +740,7 @@ async function graphFor(b: any, seed: number): Promise<Built> {
       width: b.width || 1328,
       height: b.height || 752,
       seed,
-      loras: await pickLoras(b.loras, flux2 ? 'flux2' : 'qwen', 'Image'),
+      loras: await pickLoras(b.loras, flux2 ? 'flux2' : qwenFamily(b), 'Image'),
       qwenModel: flux2 ? undefined : await pickQwenModel(b.qwenModel, b.quality === 'draft' || (Array.isArray(b.loras) && b.loras.length > 0)),
       // FLUX.2 references: your own pictures first, then the cast's (resolveCast).
       refImages: flux2 ? flux2Refs(b) : undefined,
@@ -959,9 +959,13 @@ const flux2Refs = (b: any): string[] => {
   return [...ownRefs(b), ...cast].slice(0, FLUX2_REFS);
 };
 
+/** A Qwen still's LoRA family: Qwen-Image 2.1 when the take's model (or the default) is a 2.1 file. */
+const qwenFamily = (b: any): 'qwen' | 'qwen21' =>
+  isQwen21(typeof b.qwenModel === 'string' && b.qwenModel ? b.qwenModel : qwenImageDefault()) ? 'qwen21' : 'qwen';
+
 /** The model family an app's own LoRAs must match, or null where they do not apply. */
 function loraFamily(b: any): LoraFamily | null {
-  if (b.kind === 'still') return b.model === 'flux2' ? 'flux2' : 'qwen';
+  if (b.kind === 'still') return b.model === 'flux2' ? 'flux2' : qwenFamily(b);
   if (isLtxShot(b)) return 'ltx';
   if (isH3Shot(b)) return 'h3';
   return null;

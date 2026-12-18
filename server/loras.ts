@@ -20,7 +20,7 @@ import { config } from './config.js';
 import { comboOptions } from './comfy.js';
 import { BUNDLES } from './models.js';
 
-export type LoraFamily = 'ltx' | 'h3' | 'qwen' | 'flux2' | 'flux' | 'wan' | 'other';
+export type LoraFamily = 'ltx' | 'h3' | 'qwen' | 'qwen21' | 'flux2' | 'flux' | 'wan' | 'other';
 
 export interface UserLora {
   name: string;
@@ -47,7 +47,7 @@ const TASK_LORA = /ic-lora|lightning|turbo|lightx2v|distill|fasth3|marigold|mult
 
 /** The model each app's own LoRAs must match. */
 export const FAMILY_LABEL: Record<LoraFamily, string> = {
-  ltx: 'LTX', h3: 'MiniMax H3', qwen: 'Qwen-Image', flux2: 'FLUX.2', flux: 'FLUX.1', wan: 'Wan', other: 'another model',
+  ltx: 'LTX', h3: 'MiniMax H3', qwen: 'Qwen-Image', qwen21: 'Qwen-Image 2.1', flux2: 'FLUX.2', flux: 'FLUX.1', wan: 'Wan', other: 'another model',
 };
 
 const H3_KEY = /(^|diffusion_model\.|lora_unet_|transformer\.)(blocks[._]\d+[._](attn[._](qkv|out)[._]proj|mlp[._]fc\d)|token_refiner[._]blocks|video_patch_proj|audio_patch_proj)/;
@@ -60,6 +60,8 @@ export function familyOf(keys: string[]): LoraFamily | 'not-lora' {
   // [._] between tokens: diffusers keys use dots, kohya keys (lora_unet_transformer_blocks_0_...) use underscores.
   if (has(/(double|single)_stream_modulation/)) return 'flux2';
   if (has(/double_blocks[._]\d+[._]/)) return 'flux';
+  // Qwen-Image 2.1: a gated img_mlp (gate_up / gate_layer, then out), where 1.x has img_mlp.net.N.
+  if (has(/transformer_blocks[._]\d+[._]img_mlp[._](gate_up|gate_layer|out)[._]/)) return 'qwen21';
   if (has(/transformer_blocks[._]\d+[._](attn[._]add_[qkv]_proj|img_mlp|txt_mlp|img_mod)/)) return 'qwen';
   if (has(/transformer_blocks[._]\d+[._](attn1|attn2|audio_attn|ff)[._]/)) return 'ltx';
   if (has(/(^|[._])blocks[._]\d+[._](cross_attn|self_attn)[._]/)) return 'wan';

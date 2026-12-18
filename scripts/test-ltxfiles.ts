@@ -18,7 +18,7 @@ import { LTX25_ENV, LTX25_STOCK, clearLtx25Overrides, ltx25Files, ltx25Overrides
 import { buildLtx25Graph } from '../server/graphs/ltx25.js';
 import { H3_TEXT_ENCODER_ENV } from '../server/graphs/h3.js';
 import { ENCODER_ENV, ENCODER_SLOTS, ENCODER_STOCK, clearEncoderOverrides, textEncoder, type EncoderSlot } from '../server/graphs/encoders.js';
-import { QWEN_IMAGE_ENV, QWEN_IMAGE_STOCK, buildStillsGraph } from '../server/graphs/stills.js';
+import { QWEN21_MODELS_ENV, QWEN21_TURBO_LORA, QWEN21_VAE, QWEN_IMAGE_ENV, QWEN_IMAGE_STOCK, buildStillsGraph, isQwen21 } from '../server/graphs/stills.js';
 import { BUNDLES, activeBundles, type Bundle } from '../server/models.js';
 import { reasonFor, statusFor } from '../server/preflight.js';
 import { ENTRIES, OUT } from './export-workflows.js';
@@ -335,6 +335,41 @@ try {
     assert.equal(g.lora.class_type, 'LoraLoaderModelOnly');
     assert.deepEqual(g.ulora0.inputs.model, ['lora', 0]);
     assert.deepEqual(g.k.inputs.model, ['ulora0', 0]);
+  });
+
+  check('Qwen-Image 2.1 files are told apart by name or OPENFIELD_QWEN21_MODELS', () => {
+    for (const n of ['qwen_image_2.1_int8_convrot.safetensors', 'qwen-image-2.1-step90000-Q8_0.gguf', 'QWEN\\Qwen-Image-2.1-Turbo.safetensors', 'qwen21_tune.safetensors']) assert.ok(isQwen21(n), n);
+    for (const n of [QWEN_IMAGE_STOCK, 'qwen_image_2512_fp8.safetensors', 'qwen_image_2.10_x.safetensors', 'qwenOvercooked_nvfp4mixed.safetensors']) assert.ok(!isQwen21(n), n);
+    assert.ok(isQwen21('mine.gguf', { [QWEN21_MODELS_ENV]: 'a.safetensors, mine.gguf' }));
+  });
+
+  check('a 2.1 model runs the 2.1 graph: Qwen3-VL encoder, 2.1 encode node and VAE, cache; Quality 40 steps CFG 1', () => {
+    const g = qwenStill({ qwenModel: 'qwen_image_2.1_int8_convrot.safetensors', loras: [{ name: 'a.safetensors', strength: 0.7 }] });
+    assert.equal(g.c.inputs.clip_name, ENCODER_STOCK.qwen21);
+    assert.equal(g.c.inputs.type, 'qwen_image');
+    assert.equal(g.v.inputs.vae_name, QWEN21_VAE);
+    assert.equal(g.enc.class_type, 'TextEncodeQwenImage21');
+    assert.deepEqual(g.cache.inputs.model, ['u', 0]);
+    assert.deepEqual(g.ulora0.inputs.model, ['cache', 0]);
+    assert.deepEqual(g.k.inputs.model, ['ulora0', 0]);
+    assert.deepEqual([g.k.inputs.steps, g.k.inputs.cfg, g.k.inputs.negative], [40, 1, ['enc', 1]]);
+    assert.ok(!Object.values(g).some((n) => n.class_type === 'CLIPTextEncode'));
+    const neg = buildStillsGraph({ model: 'qwen', quality: 'quality', prompt: 'x', negative: 'blur', width: 1024, height: 1024, seed: 1, qwenModel: 'qwen_image_2.1_int8_convrot.safetensors' }) as G;
+    assert.equal(neg.k.inputs.cfg, 2.5);
+    assert.equal(neg.enc.inputs.negative_prompt, 'blur');
+  });
+
+  check('2.1 Draft adds the Turbo LoRA on the 8 Turbo sigmas; a Turbo model takes the sigmas without it', () => {
+    const d = qwenStill({ qwenModel: 'qwen-image-2.1-step90000-Q8_0.gguf', quality: 'draft' });
+    assert.equal(d.u.class_type, 'UnetLoaderGGUF');
+    assert.equal(d.tlora.inputs.lora_name, QWEN21_TURBO_LORA);
+    assert.deepEqual(d.guider.inputs.model, ['tlora', 0]);
+    assert.equal(d.sig.class_type, 'ManualSigmas');
+    assert.deepEqual(d.d.inputs.samples, ['sca', 0]);
+    assert.ok(!d.k);
+    const t = qwenStill({ qwenModel: 'qwen_image_2.1_turbo_int8_convrot.safetensors' });
+    assert.ok(!t.tlora && !t.k);
+    assert.deepEqual(t.guider.inputs.model, ['cache', 0]);
   });
 
   check('activeBundles() swaps the stock Qwen-Image model everywhere without a download', () => {

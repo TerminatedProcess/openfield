@@ -239,6 +239,14 @@ export const ENTRIES: Entry[] = [
     build: () => buildStillsGraph({ model: 'qwen', quality: 'draft', prompt: STILL, width: 1328, height: 752, seed: SEED }),
   },
   {
+    file: 'image-qwen21', app: 'Image (Qwen-Image 2.1)',
+    build: () => buildStillsGraph({ model: 'qwen', quality: 'quality', prompt: STILL, width: 1328, height: 752, seed: SEED, qwenModel: 'qwen_image_2.1_int8_convrot.safetensors' }),
+  },
+  {
+    file: 'image-qwen21-draft', app: 'Image (Qwen-Image 2.1, draft)',
+    build: () => buildStillsGraph({ model: 'qwen', quality: 'draft', prompt: STILL, width: 1328, height: 752, seed: SEED, qwenModel: 'qwen_image_2.1_int8_convrot.safetensors' }),
+  },
+  {
     file: 'image-flux2', app: 'Image',
     build: () => buildStillsGraph({ model: 'flux2', quality: 'quality', prompt: STILL, width: 1328, height: 752, seed: SEED }),
   },

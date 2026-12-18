@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon, useClickAway } from './ui';
 
-export type LoraFamily = 'ltx' | 'h3' | 'qwen' | 'flux2' | 'flux' | 'wan' | 'other';
+export type LoraFamily = 'ltx' | 'h3' | 'qwen' | 'qwen21' | 'flux2' | 'flux' | 'wan' | 'other';
 export interface UserLora { name: string; family: LoraFamily | null; trigger?: string }
 export interface LoraPick { name: string; strength: number }
 

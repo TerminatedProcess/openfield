@@ -119,6 +119,15 @@ check('H3 LoRAs are told apart by their keys, in every trainer layout', () => {
   assert.equal(familyOf(['diffusion_model.blocks.0.attn.qkv_proj.weight']), 'not-lora', 'a full model is not a LoRA');
 });
 
+check('Qwen-Image 2.1 LoRAs are told apart from 1.x by their gated img_mlp', () => {
+  // Real layouts: Comfy-Org Turbo LoRA (gate_up), diffusers-style 2.1 LoRA (gate_layer / proj / out).
+  assert.equal(familyOf(lora(['diffusion_model.transformer_blocks.0.attn.to_q', 'diffusion_model.transformer_blocks.0.img_mlp.gate_up'], 'kohya')), 'qwen21', 'gate_up');
+  assert.equal(familyOf(lora(['transformer.transformer_blocks.0.attn.to_k', 'transformer.transformer_blocks.0.img_mlp.gate_layer', 'transformer.transformer_blocks.0.img_mlp.proj'])), 'qwen21', 'gate_layer');
+  assert.equal(familyOf(lora(['diffusion_model.transformer_blocks.0.img_mlp.out'])), 'qwen21', 'out only');
+  // 1.x keeps img_mlp.net.N and the add_*_proj joint attention.
+  assert.equal(familyOf(lora(['transformer_blocks.0.attn.add_k_proj', 'transformer_blocks.0.img_mlp.net.2', 'transformer_blocks.0.txt_mlp.net.0.proj'])), 'qwen');
+});
+
 check('your LoRAs chain after the distill LoRA and before the sigma shift', () => {
   type G = Record<string, { class_type: string; inputs: Record<string, unknown> }>;
   const mine = [{ name: 'a.safetensors', strength: 0.8 }, { name: 'b.safetensors', strength: -0.3 }];

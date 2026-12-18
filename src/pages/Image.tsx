@@ -9,7 +9,7 @@ import { ChipMenu, Clip, Icon, MediaCard, Spill, Stepper, fmtSeconds, presetClip
 import Viewer, { animate, recreate, remove } from '../Viewer';
 import { MentionBox } from '../Mention';
 import { LoraChips, useLoraPicks } from '../Loras';
-import { QwenModelChip, useQwenModel } from '../QwenModel';
+import { QwenModelChip, useQwenFamily, useQwenModel } from '../QwenModel';
 
 /** FLUX.2 reads up to six reference pictures, your own plus any @cast. */
 const MAX_REFS = 6;
@@ -26,8 +26,10 @@ export default function ImagePage() {
   const [res, setRes] = useState<'1K' | '2K'>('1K');
   const [count, setCount] = useState(1);
   const [busy, setBusy] = useState(false);
-  const [loras, setLoras] = useLoraPicks(model.id);
   const [qwenModel, setQwenModel] = useQwenModel();
+  const qwenFamily = useQwenFamily(qwenModel);
+  const loraFamily = model.id === 'qwen' ? qwenFamily : model.id;
+  const [loras, setLoras] = useLoraPicks(loraFamily);
   const [refs, setRefs] = useState<{ token: string; name: string }[]>([]);
   const refInput = useRef<HTMLInputElement>(null);
   const refsOn = model.id === 'flux2';
@@ -141,7 +143,7 @@ export default function ImagePage() {
                 </>
               )}
               {model.id === 'qwen' && <QwenModelChip value={qwenModel} onChange={setQwenModel} />}
-              <LoraChips family={model.id} value={loras} onChange={setLoras} />
+              <LoraChips family={loraFamily} value={loras} onChange={setLoras} />
             </div>
           </div>
           <button type="button" className="gen-tile" disabled={busy || !prompt.trim()} onClick={() => void go()}>

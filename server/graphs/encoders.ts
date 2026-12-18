@@ -7,11 +7,13 @@
  * checks for the configured file instead of the stock one.
  */
 
-export type EncoderSlot = 'qwen' | 'flux2' | 'zimage' | 'gemma3';
+export type EncoderSlot = 'qwen' | 'qwen21' | 'flux2' | 'zimage' | 'gemma3';
 
 export const ENCODER_STOCK: Record<EncoderSlot, string> = {
   /** Qwen2.5-VL 7B: Qwen-Image stills and the Edit model (bundles qwen, edit). */
   qwen: 'qwen_2.5_vl_7b_fp8_scaled.safetensors',
+  /** Qwen3-VL 8B: Qwen-Image 2.1 stills (bundle qwen21). */
+  qwen21: 'qwen3vl_8b_int8_convrot.safetensors',
   /** Mistral 3 Small: FLUX.2 stills (bundle flux2). */
   flux2: 'mistral_3_small_flux2_fp4_mixed.safetensors',
   /** Qwen3 4B: Z-Image Turbo, the Stage look frame (bundle stage-look). */
@@ -22,6 +24,7 @@ export const ENCODER_STOCK: Record<EncoderSlot, string> = {
 
 export const ENCODER_ENV: Record<EncoderSlot, string> = {
   qwen: 'OPENFIELD_QWEN_TEXT_ENCODER',
+  qwen21: 'OPENFIELD_QWEN21_TEXT_ENCODER',
   flux2: 'OPENFIELD_FLUX2_TEXT_ENCODER',
   zimage: 'OPENFIELD_ZIMAGE_TEXT_ENCODER',
   gemma3: 'OPENFIELD_GEMMA3_TEXT_ENCODER',

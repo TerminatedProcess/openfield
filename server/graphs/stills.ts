@@ -12,10 +12,32 @@
  *          ReferenceLatents, the FLUX.2 multi-reference recipe: identity and
  *          wardrobe carry over while the frame, light and skin stay photographic.
  *
+ *  qwen  on a Qwen-Image 2.1 file (isQwen21) — the 2.1 graph from the official
+ *          image_qwen_image_2_1_t2i template: Qwen3-VL encoder through
+ *          TextEncodeQwenImage21, the 2.1 VAE, QwenImage21Cache. QUALITY = 40
+ *          steps CFG 1 (2.5 with a negative); DRAFT = the 2.1 Turbo LoRA on the
+ *          Turbo template's 8 sigmas. A Turbo model always runs those 8 sigmas.
+ *
  * Your own LoRAs chain after the model (and after the draft distill).
  */
 
 import { textEncoder } from './encoders.js';
+
+/**
+ * Qwen-Image 2.1 files: a different model (Qwen3-VL encoder, its own VAE and
+ * graph) that shares the "Qwen model" chip. Told apart by name, plus any names
+ * listed (comma-separated) in OPENFIELD_QWEN21_MODELS for files named otherwise.
+ */
+export const QWEN21_MODELS_ENV = 'OPENFIELD_QWEN21_MODELS';
+export function isQwen21(name: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  if (/qwen[-_ ]?image[-_ ]?2[._-]1(?!\d)|qwen[-_]?21[-_]/i.test(name)) return true;
+  return (env[QWEN21_MODELS_ENV] ?? '').split(',').map((x) => x.trim()).filter(Boolean).includes(name);
+}
+export const QWEN21_VAE = 'qwen_image_2.1_vae_bf16.safetensors';
+/** The 2.1 Turbo distill as a LoRA on the base model: Draft on 2.1. */
+export const QWEN21_TURBO_LORA = 'qwen_image_2.1_turbo_lora_avg_rank_178_bf16.safetensors';
+/** The 8 sigmas of the official image_qwen_image_2_1_turbo_t2i template. */
+const QWEN21_TURBO_SIGMAS = '1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0';
 
 /** The Qwen-Image diffusion model the qwen bundle ships. */
 export const QWEN_IMAGE_STOCK = 'qwen_image_fp8_e4m3fn.safetensors';
@@ -101,6 +123,7 @@ const QWEN_LIGHTNING = 'Qwen-Image-Lightning-8steps-V1.0.safetensors';
 function qwenGraph(p: StillsParams): Record<string, unknown> {
   const draft = p.quality === 'draft';
   const name = p.qwenModel || qwenImageDefault();
+  if (isQwen21(name)) return qwen21Graph(p, name);
   const nunchaku = qwenLoaderFor(name) === 'nunchaku';
   const g0: Record<string, unknown> = {};
   // A Nunchaku model takes LoRAs only through one stack node (the draft distill first).
@@ -136,6 +159,48 @@ function qwenGraph(p: StillsParams): Record<string, unknown> {
     g.lora = {
       class_type: 'LoraLoaderModelOnly',
       inputs: { model: ['u', 0], lora_name: QWEN_LIGHTNING, strength_model: 1.0 },
+    };
+  }
+  return { ...g, ...g0 };
+}
+
+function qwen21Graph(p: StillsParams, name: string): Record<string, unknown> {
+  const turboModel = /turbo/i.test(name);
+  const turbo = turboModel || p.quality === 'draft';
+  const negative = (p.negative ?? '').trim();
+  const g0: Record<string, unknown> = {};
+  // Draft on the base model adds the Turbo LoRA; a Turbo model has it built in.
+  const model = chainLoras(g0, [turbo && !turboModel ? 'tlora' : 'cache', 0], p.loras);
+  const g: Record<string, unknown> = {
+    u: qwenImageLoader(name),
+    cache: { class_type: 'QwenImage21Cache', inputs: { model: ['u', 0], device: 'auto', dtype: 'default' } },
+    c: { class_type: 'CLIPLoader', inputs: { clip_name: textEncoder('qwen21'), type: 'qwen_image', device: 'default' } },
+    v: { class_type: 'VAELoader', inputs: { vae_name: QWEN21_VAE } },
+    enc: { class_type: 'TextEncodeQwenImage21', inputs: { clip: ['c', 0], prompt: p.prompt, negative_prompt: turbo ? '' : negative, resolution: 1024 } },
+    lat: { class_type: 'EmptyLatentImage', inputs: { width: p.width, height: p.height, batch_size: 1 } },
+    d: { class_type: 'VAEDecode', inputs: { samples: [turbo ? 'sca' : 'k', 0], vae: ['v', 0] } },
+    save: { class_type: 'SaveImage', inputs: { images: ['d', 0], filename_prefix: 'OpenField_still' } },
+  };
+  if (turbo && !turboModel) {
+    g.tlora = { class_type: 'LoraLoaderModelOnly', inputs: { model: ['cache', 0], lora_name: QWEN21_TURBO_LORA, strength_model: 1.0 } };
+  }
+  if (turbo) {
+    Object.assign(g, {
+      sig: { class_type: 'ManualSigmas', inputs: { sigmas: QWEN21_TURBO_SIGMAS } },
+      sampler: { class_type: 'KSamplerSelect', inputs: { sampler_name: 'euler' } },
+      noise: { class_type: 'RandomNoise', inputs: { noise_seed: p.seed } },
+      guider: { class_type: 'CFGGuider', inputs: { model, positive: ['enc', 0], negative: ['enc', 1], cfg: 1 } },
+      sca: { class_type: 'SamplerCustomAdvanced', inputs: { noise: ['noise', 0], guider: ['guider', 0], sampler: ['sampler', 0], sigmas: ['sig', 0], latent_image: ['lat', 0] } },
+    });
+  } else {
+    // The official path is CFG 1; a negative prompt only acts above it.
+    g.k = {
+      class_type: 'KSampler',
+      inputs: {
+        model, positive: ['enc', 0], negative: ['enc', 1], latent_image: ['lat', 0],
+        seed: p.seed, steps: 40, cfg: negative ? 2.5 : 1,
+        sampler_name: 'euler', scheduler: 'simple', denoise: 1.0,
+      },
     };
   }
   return { ...g, ...g0 };

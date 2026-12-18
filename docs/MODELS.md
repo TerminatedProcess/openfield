@@ -20,7 +20,7 @@ folder, and `HF_TOKEN` for the gated repos. Downloads resume, so an
 interrupted 21 GB pull does not start over.
 
 The core install is **LTX-2.5 video + Qwen-Image stills**, about 
-**72 GB**. Everything here is about 334 GB.
+**72 GB**. Everything here is about 353 GB.
 
 ## Bundles
 
@@ -52,6 +52,21 @@ Still mode. Also the cheapest way to make a start frame for a video, which is ho
 | `qwen_2.5_vl_7b_fp8_scaled.safetensors` | `models/text_encoders/` | 9.4 GB | [Comfy-Org/Qwen-Image_ComfyUI](https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/blob/main/split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors) |
 | `qwen_image_vae.safetensors` | `models/vae/` | 0.3 GB | [Comfy-Org/Qwen-Image_ComfyUI](https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/blob/main/split_files/vae/qwen_image_vae.safetensors) |
 | `Qwen-Image-Lightning-8steps-V1.0.safetensors` | `models/loras/` | 1.7 GB | [lightx2v/Qwen-Image-Lightning](https://huggingface.co/lightx2v/Qwen-Image-Lightning/blob/main/Qwen-Image-Lightning-8steps-V1.0.safetensors) |
+
+### Qwen-Image 2.1 stills `qwen21`
+
+Qwen-Image 2.1 in the Image and Director "Qwen model" chip: native 2K, stronger text and prompt following than Qwen-Image 1. Any 2.1 file in diffusion_models (base, Turbo, a fine-tune, GGUF) runs on this encoder and VAE; Draft adds the Turbo LoRA.
+
+- **Size** 18.3 GB · optional
+- **License** Qwen Research License Agreement (Qwen-Image 2.1 and its Turbo distill); the Qwen3-VL text encoder is Apache 2.0.
+- > ⚠️ **Qwen-Image 2.1 is under the Qwen Research License: research and non-commercial use only.**
+
+| File | Goes in | Size | Source |
+| --- | --- | --- | --- |
+| `qwen_image_2.1_int8_convrot.safetensors` | `models/diffusion_models/` | 7.3 GB | [Comfy-Org/Qwen-Image-2.1](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/main/diffusion_models/qwen_image_2.1_int8_convrot.safetensors) |
+| `qwen3vl_8b_int8_convrot.safetensors` | `models/text_encoders/` | 9.4 GB | [Comfy-Org/Qwen-Image-2.1](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors) |
+| `qwen_image_2.1_vae_bf16.safetensors` | `models/vae/` | 0.7 GB | [Comfy-Org/Qwen-Image-2.1](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/main/vae/qwen_image_2.1_vae_bf16.safetensors) |
+| `qwen_image_2.1_turbo_lora_avg_rank_178_bf16.safetensors` | `models/loras/` | 0.9 GB | [Comfy-Org/Qwen-Image-2.1](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/main/loras/qwen_image_2.1_turbo_lora_avg_rank_178_bf16.safetensors) |
 
 ### Qwen-Image-Edit stills `edit`
 
@@ -410,6 +425,7 @@ one it replaces. Every bundle that holds the stock file uses the configured one.
 | --- | --- | --- |
 | `OPENFIELD_H3_TEXT_ENCODER` | `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | `h3` |
 | `OPENFIELD_QWEN_TEXT_ENCODER` | `qwen_2.5_vl_7b_fp8_scaled.safetensors` | `qwen`, `edit` |
+| `OPENFIELD_QWEN21_TEXT_ENCODER` | `qwen3vl_8b_int8_convrot.safetensors` | `qwen21` |
 | `OPENFIELD_FLUX2_TEXT_ENCODER` | `mistral_3_small_flux2_fp4_mixed.safetensors` | `flux2` |
 | `OPENFIELD_ZIMAGE_TEXT_ENCODER` | `qwen_3_4b.safetensors` | `stage-look` |
 | `OPENFIELD_GEMMA3_TEXT_ENCODER` | `gemma_3_12B_it_fp4_mixed.safetensors` | `ltx23` |

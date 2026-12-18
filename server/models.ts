@@ -22,7 +22,7 @@
 import { LTX25_ENV, LTX25_STOCK, ltx25Overrides, type Ltx25Slot } from './graphs/ltxfiles.js';
 import { H3_MODELS, H3_TEXT_ENCODER_ENV, h3TextEncoderOverride } from './graphs/h3.js';
 import { ENCODER_ENV, ENCODER_SLOTS, ENCODER_STOCK, encoderOverride } from './graphs/encoders.js';
-import { QWEN_IMAGE_ENV, QWEN_IMAGE_STOCK, qwenImageOverride } from './graphs/stills.js';
+import { QWEN_IMAGE_ENV, QWEN_IMAGE_STOCK, isQwen21, qwenImageDefault, qwenImageOverride } from './graphs/stills.js';
 
 export interface ModelFile {
   /** Filename ComfyUI must see. Referenced verbatim by a graph builder. */
@@ -116,6 +116,24 @@ export const BUNDLES: Bundle[] = [
         ...HF('Comfy-Org/Qwen-Image_ComfyUI', 'split_files/vae/qwen_image_vae.safetensors', 0.3) },
       { file: 'Qwen-Image-Lightning-8steps-V1.0.safetensors', dir: 'loras',
         ...HF('lightx2v/Qwen-Image-Lightning', 'Qwen-Image-Lightning-8steps-V1.0.safetensors', 1.7) },
+    ],
+  },
+  {
+    id: 'qwen21',
+    label: 'Qwen-Image 2.1 stills',
+    purpose: 'Qwen-Image 2.1 in the Image and Director "Qwen model" chip: native 2K, stronger text and prompt following than Qwen-Image 1. Any 2.1 file in diffusion_models (base, Turbo, a fine-tune, GGUF) runs on this encoder and VAE; Draft adds the Turbo LoRA.',
+    license: 'Qwen Research License Agreement (Qwen-Image 2.1 and its Turbo distill); the Qwen3-VL text encoder is Apache 2.0.',
+    licenseWarning: 'Qwen-Image 2.1 is under the Qwen Research License: research and non-commercial use only.',
+    optional: true,
+    files: [
+      { file: 'qwen_image_2.1_int8_convrot.safetensors', dir: 'diffusion_models',
+        ...HF('Comfy-Org/Qwen-Image-2.1', 'diffusion_models/qwen_image_2.1_int8_convrot.safetensors', 7.3) },
+      { file: 'qwen3vl_8b_int8_convrot.safetensors', dir: 'text_encoders',
+        ...HF('Comfy-Org/Qwen-Image-2.1', 'text_encoders/qwen3vl_8b_int8_convrot.safetensors', 9.4) },
+      { file: 'qwen_image_2.1_vae_bf16.safetensors', dir: 'vae',
+        ...HF('Comfy-Org/Qwen-Image-2.1', 'vae/qwen_image_2.1_vae_bf16.safetensors', 0.7) },
+      { file: 'qwen_image_2.1_turbo_lora_avg_rank_178_bf16.safetensors', dir: 'loras',
+        ...HF('Comfy-Org/Qwen-Image-2.1', 'loras/qwen_image_2.1_turbo_lora_avg_rank_178_bf16.safetensors', 0.9) },
     ],
   },
   {
@@ -525,6 +543,8 @@ export function bundlesFor(req: {
   mode?: string;
   model?: string;
   quality?: string;
+  /** Qwen stills: the take's diffusion model; a Qwen-Image 2.1 file needs qwen21 instead of qwen. */
+  qwenModel?: string;
   castEngine?: string;
   /** Stage look frame engine ('depth' or 'edit'). */
   engine?: string;
@@ -542,7 +562,10 @@ export function bundlesFor(req: {
     if (req.mode === 'dream') return ['ltx25', 'dream'];
     return req.model === 'ultrasharp' ? ['upres', 'upres-ultrasharp'] : ['upres'];
   }
-  if (req.kind === 'still') return [req.model === 'flux2' ? 'flux2' : 'qwen'];
+  if (req.kind === 'still') {
+    if (req.model === 'flux2') return ['flux2'];
+    return [isQwen21(typeof req.qwenModel === 'string' && req.qwenModel ? req.qwenModel : qwenImageDefault()) ? 'qwen21' : 'qwen'];
+  }
   if (req.kind === 'edit') return ['edit'];
   if (req.kind === 'upres') return ['upres'];
   if (req.kind === 'mirror') return ['ltx25', 'mirror'];

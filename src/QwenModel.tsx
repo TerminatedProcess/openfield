@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { ChipMenu } from './ui';
 
-interface QwenModel { name: string; loader: 'unet' | 'gguf' | 'nunchaku'; isDefault: boolean }
+interface QwenModel { name: string; loader: 'unet' | 'gguf' | 'nunchaku'; v21?: boolean; isDefault: boolean }
 interface QwenModels { models: QwenModel[]; nunchakuLoras: boolean }
 
 const KEY = 'openfield.qwenModel';
@@ -23,6 +23,17 @@ export function useQwenModel(): [string, (v: string) => void] {
   return [v, set];
 }
 
+/**
+ * The LoRA family a Qwen still runs: 'qwen21' when the picked model (or, with no
+ * pick, the server's default) is a Qwen-Image 2.1 file, else 'qwen'.
+ */
+export function useQwenFamily(value: string): 'qwen' | 'qwen21' {
+  const [list, setList] = useState<QwenModels | null>(null);
+  useEffect(() => { void fetchModels().then(setList); }, []);
+  const m = list?.models.find((x) => (value ? x.name === value : x.isDefault));
+  return m?.v21 ? 'qwen21' : 'qwen';
+}
+
 export function QwenModelChip({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [list, setList] = useState<QwenModels | null>(null);
   useEffect(() => { void fetchModels().then(setList); }, []);
@@ -31,10 +42,10 @@ export function QwenModelChip({ value, onChange }: { value: string; onChange: (v
   useEffect(() => { if (list?.models.length && value && !list.models.some((m) => m.name === value)) onChange(''); }, [list, value]);
   const def = list?.models.find((m) => m.isDefault);
   const options = [
-    { value: '', label: def ? `Default: ${short(def.name)}` : 'Default' },
+    { value: '', label: def ? `Default: ${short(def.name)}` : 'Default', ...(def?.v21 ? { note: '2.1' } : {}) },
     ...(list?.models ?? []).filter((m) => !m.isDefault).map((m) => ({
       value: m.name, label: short(m.name),
-      note: [NOTE[m.loader], m.loader === 'nunchaku' && !list!.nunchakuLoras ? 'no LoRAs or Draft' : ''].filter(Boolean).join(' · ') || undefined,
+      note: [m.v21 ? '2.1' : '', NOTE[m.loader], m.loader === 'nunchaku' && !list!.nunchakuLoras ? 'no LoRAs or Draft' : ''].filter(Boolean).join(' · ') || undefined,
     })),
   ];
   if (options.length < 2) return null;
