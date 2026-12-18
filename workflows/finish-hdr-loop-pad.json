@@ -39,13 +39,14 @@
     }
   },
   "ws": {
-    "class_type": "LTXVSDRToHDRWorkingSpace",
+    "class_type": "ImageColorSpace",
     "inputs": {
       "image": [
         "padded",
         0
       ],
-      "color_space": "srgb_gamma"
+      "source": "sRGB",
+      "destination": "HDR ACEScct"
     }
   },
   "fit": {
@@ -92,12 +93,13 @@
     }
   },
   "vae32": {
-    "class_type": "LTXVVAEForceFloat32",
+    "class_type": "VAEComputeDtype",
     "inputs": {
       "vae": [
         "vvae",
         0
-      ]
+      ],
+      "dtype": "fp32"
     }
   },
   "unet": {
@@ -343,10 +345,10 @@
         "vae32",
         0
       ],
-      "tile_size": 512,
+      "tile_size": 256,
       "overlap": 64,
-      "temporal_size": 128,
-      "temporal_overlap": 32
+      "temporal_size": 16,
+      "temporal_overlap": 4
     }
   },
   "keep": {
@@ -376,19 +378,43 @@
       "half_precision": true
     }
   },
-  "hlg": {
-    "class_type": "LTXVSaveHLG",
+  "hlgcs": {
+    "class_type": "ImageColorSpace",
     "inputs": {
-      "hdr_linear": [
+      "image": [
         "post",
         1
       ],
-      "frame_rate": [
+      "source": "linear ACEScg",
+      "destination": "HDR"
+    }
+  },
+  "hlgvid": {
+    "class_type": "CreateVideo",
+    "inputs": {
+      "images": [
+        "hlgcs",
+        0
+      ],
+      "fps": [
         "parts",
         2
       ],
+      "bit_depth": 10,
+      "color_space": "HDR",
+      "codec": "none"
+    }
+  },
+  "hlg": {
+    "class_type": "SaveVideo",
+    "inputs": {
+      "video": [
+        "hlgvid",
+        0
+      ],
       "filename_prefix": "openfield/hdr/example_hlg",
-      "linear_primaries": "acescg"
+      "format": "auto",
+      "codec": "auto"
     }
   },
   "vid": {

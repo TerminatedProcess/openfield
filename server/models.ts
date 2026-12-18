@@ -378,9 +378,7 @@ export const BUNDLES: Bundle[] = [
     license: 'LTX-2.x Community License Agreement (Aug 11, 2026), the same terms as LTX-2.5: free for any use, commercial included, under $10M yearly revenue. Node pack: ComfyUI-LTXVideo, LTX-2 Community License.',
     optional: true,
     nodes: [
-      { class: 'LTXVSDRToHDRWorkingSpace', pack: 'ComfyUI-LTXVideo', url: 'https://github.com/Lightricks/ComfyUI-LTXVideo' },
       { class: 'LTXVHDRDecodePostprocess', pack: 'ComfyUI-LTXVideo', url: 'https://github.com/Lightricks/ComfyUI-LTXVideo' },
-      { class: 'LTXVSaveHLG', pack: 'ComfyUI-LTXVideo', url: 'https://github.com/Lightricks/ComfyUI-LTXVideo' },
     ],
     files: [
       { file: 'ltx-2.5-22b-ic-lora-sdr-to-hdr-1.0.safetensors', dir: 'loras',

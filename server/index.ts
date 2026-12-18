@@ -1725,7 +1725,7 @@ app.post('/api/takes/:id/collect-hdr', async (req, reply) => {
   return settingsOf(takes.get(t.id)!).hdr;
 });
 
-/** HDR downloads: exr (zip), hlg (HEVC .mov), prores (.mov). */
+/** HDR downloads: exr (zip), hlg (10-bit H.264 .mov), prores (.mov). */
 app.get('/api/takes/:id/file/:which', async (req, reply) => {
   const t = takes.get(Number((req.params as any).id));
   const hdr = t ? settingsOf(t).hdr : undefined;

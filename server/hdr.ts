@@ -3,8 +3,8 @@
  * ComfyUI's output folder and turn it into the downloads.
  *
  *   <base>_ACEScg_exr.zip   16-bit half-float ACEScg EXR frames, stored (EXR is already compressed)
- *   <base>_HLG.mov          the HLG BT.2020 10-bit HEVC master, remuxed losslessly into a .mov
- *   <base>_HLG_ProRes.mov   the same master as ProRes 422 HQ 10-bit, for editors without HEVC
+ *   <base>_HLG.mov          the HLG BT.2020 10-bit H.264 master, remuxed losslessly into a .mov
+ *   <base>_HLG_ProRes.mov   the same master as ProRes 422 HQ 10-bit, for editors without 10-bit H.264
  *
  * <base> is the HDR take's own file name without its extension (<shot>_<seed>_HDR).
  *
@@ -219,15 +219,15 @@ export async function collectHdr(tag: string, frames: number, base: string): Pro
   if (!first) throw new Error(`No EXR frames came back from ComfyUI (looked in output/${paths.exrDir}).`);
   const head = first as ExrHeader;
 
-  // HLG master: LTXVSaveHLG names it <prefix>_<counter>_hlg.mp4 with the next free counter.
+  // HLG master: core SaveVideo names it <prefix>_<counter>_.mp4 with the next free counter.
   const { sub, name } = split(paths.hlgPrefix);
   let hlgName: string | null = null;
   let hlg: Buffer | null = null;
   for (let c = 1; c <= 20 && !hlg; c++) {
-    hlgName = `${name}_${String(c).padStart(5, '0')}_hlg.mp4`;
+    hlgName = `${name}_${String(c).padStart(5, '0')}_.mp4`;
     hlg = await fetchOutput(hlgName, sub);
   }
-  if (!hlg || !hlgName) throw new Error(`The HLG master is missing from ComfyUI's output (${paths.hlgPrefix}_*_hlg.mp4).`);
+  if (!hlg || !hlgName) throw new Error(`The HLG master is missing from ComfyUI's output (${paths.hlgPrefix}_*_.mp4).`);
   // The job can report done a moment before the encoder's file is final on a
   // Windows drive: read it until two reads a second apart agree.
   for (let k = 0; k < 10; k++) {
@@ -239,8 +239,8 @@ export async function collectHdr(tag: string, frames: number, base: string): Pro
   const hlgMp4 = `${base}_HLG.src.mp4`;
   await writeFile(hlgMp4, hlg);
   const hlgMov = `${base}_HLG.mov`;
-  // Lossless remux: same HEVC stream, tagged hvc1 so QuickTime and Resolve read it.
-  await run(config.ffmpegBin, ['-v', 'error', '-y', '-i', hlgMp4, '-map', '0', '-c', 'copy', '-tag:v', 'hvc1', ...HLG_TAGS, hlgMov]);
+  // Lossless remux of SaveVideo's 10-bit H.264 HLG stream into a .mov, tagged BT.2020 / HLG.
+  await run(config.ffmpegBin, ['-v', 'error', '-y', '-i', hlgMp4, '-map', '0', '-c', 'copy', ...HLG_TAGS, hlgMov]);
   let proresMov: string | undefined = `${base}_HLG_ProRes.mov`;
   try {
     await run(config.ffmpegBin, ['-v', 'error', '-y', '-i', hlgMp4, '-map', '0:v', '-map', '0:a?', '-c:v', 'prores_ks', '-profile:v', '3',

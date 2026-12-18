@@ -271,7 +271,7 @@ export const downloadUrl = (id: number) => `/api/media/${id}?download=1`;
 /** An Object take's sidecars: the turntable render and the isolated subject it was built from. */
 export const turntableUrl = (id: number) => `/api/takes/${id}/turntable`;
 export const subjectUrl = (id: number) => `/api/takes/${id}/subject`;
-/** An HDR finish's downloads: the EXR zip, the HLG HEVC .mov, the HLG ProRes .mov. */
+/** An HDR finish's downloads: the EXR zip, the HLG 10-bit H.264 .mov, the HLG ProRes .mov. */
 export const finishFileUrl = (id: number, which: 'exr' | 'hlg' | 'prores') => `/api/takes/${id}/file/${which}`;
 export const inputUrl = (token: string) => `/api/input-image/${encodeURIComponent(token)}`;
 /** A take's ComfyUI workflow (API format). The path ends in a .json filename

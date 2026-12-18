@@ -281,9 +281,7 @@ Finish in HDR: the LTX-2.5 SDR-to-HDR IC-LoRA re-renders any video take as scene
 
 - **Size** 1.3 GB · optional
 - **License** LTX-2.x Community License Agreement (Aug 11, 2026), the same terms as LTX-2.5: free for any use, commercial included, under $10M yearly revenue. Node pack: ComfyUI-LTXVideo, LTX-2 Community License.
-- **Custom nodes** [ComfyUI-LTXVideo](https://github.com/Lightricks/ComfyUI-LTXVideo) — provides `LTXVSDRToHDRWorkingSpace`
 - **Custom nodes** [ComfyUI-LTXVideo](https://github.com/Lightricks/ComfyUI-LTXVideo) — provides `LTXVHDRDecodePostprocess`
-- **Custom nodes** [ComfyUI-LTXVideo](https://github.com/Lightricks/ComfyUI-LTXVideo) — provides `LTXVSaveHLG`
 
 | File | Goes in | Size | Source |
 | --- | --- | --- | --- |

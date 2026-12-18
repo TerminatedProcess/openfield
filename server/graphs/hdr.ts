@@ -7,7 +7,7 @@
  *   -> one distilled pass from fixed scene embeddings (no text encoder)
  *   -> float32 VAE decode -> LTXVHDRDecodePostprocess:
  *        ACEScg scene-linear half-float EXR sequence + a tonemapped SDR preview
- *   -> LTXVSaveHLG: BT.2020 / HLG 10-bit HEVC master.
+ *   -> ImageColorSpace (linear ACEScg -> HDR) -> CreateVideo/SaveVideo: BT.2020 / HLG 10-bit master.
  *
  * The video VAE wants 8k + 1 frames; anything else and the tail drifts off the
  * source. A clip of another length is padded up to the next 8k + 1 (a loop
@@ -72,7 +72,7 @@ export function buildHdrGraph(p: HdrParams): Record<string, unknown> {
   }
   Object.assign(g, {
     // ---- the SDR source in the LoRA's working space, 32-aligned ----
-    ws: { class_type: 'LTXVSDRToHDRWorkingSpace', inputs: { image: frames, color_space: 'srgb_gamma' } },
+    ws: { class_type: 'ImageColorSpace', inputs: { image: frames, source: 'sRGB', destination: 'HDR ACEScct' } },
     fit: {
       class_type: 'ResizeImageMaskNode',
       inputs: { input: ['ws', 0], resize_type: 'scale to multiple', 'resize_type.multiple': 32, scale_method: 'lanczos' },
@@ -83,7 +83,7 @@ export function buildHdrGraph(p: HdrParams): Record<string, unknown> {
     // ---- loaders ----
     avae: { class_type: 'VAELoader', inputs: { vae_name: ltx25Files().audioVae } },
     vvae: { class_type: 'VAELoader', inputs: { vae_name: ltx25Files().videoVae } },
-    vae32: { class_type: 'LTXVVAEForceFloat32', inputs: { vae: ['vvae', 0] } },
+    vae32: { class_type: 'VAEComputeDtype', inputs: { vae: ['vvae', 0], dtype: 'fp32' } },
     unet: { class_type: 'UNETLoader', inputs: { unet_name: ltx25Files().transformer, weight_dtype: 'default' } },
     icl: { class_type: 'LTXICLoRALoaderModelOnly', inputs: { model: ['unet', 0], lora_name: HDR_LORA, strength_model: 1 } },
 
@@ -113,9 +113,10 @@ export function buildHdrGraph(p: HdrParams): Record<string, unknown> {
     s: { class_type: 'SamplerCustomAdvanced', inputs: { noise: ['noise', 0], guider: ['guider', 0], sampler: ['sampler', 0], sigmas: ['sig', 0], latent_image: ['cat', 0] } },
     sep: { class_type: 'LTXVSeparateAVLatent', inputs: { av_latent: ['s', 0] } },
     crop: { class_type: 'LTXVCropGuides', inputs: { positive: ['guide', 0], negative: ['guide', 1], latent: ['sep', 0] } },
+    // Tiles stay small: the diffusion decoder's RMS-RoPE kernel fails (CUDA invalid argument) past 65535 tokens per launch.
     dv: {
       class_type: 'VAEDecodeTiled',
-      inputs: { samples: ['crop', 2], vae: ['vae32', 0], tile_size: 512, overlap: 64, temporal_size: 128, temporal_overlap: 32 },
+      inputs: { samples: ['crop', 2], vae: ['vae32', 0], tile_size: 256, overlap: 64, temporal_size: 16, temporal_overlap: 4 },
     },
   });
   let decoded: [string, number] = ['dv', 0];
@@ -132,10 +133,10 @@ export function buildHdrGraph(p: HdrParams): Record<string, unknown> {
         output_dir: paths.exrDir, filename_prefix: paths.exrPrefix, half_precision: true,
       },
     },
-    hlg: {
-      class_type: 'LTXVSaveHLG',
-      inputs: { hdr_linear: ['post', 1], frame_rate: ['parts', 2], filename_prefix: paths.hlgPrefix, linear_primaries: 'acescg', ...audio },
-    },
+    // Scene-linear ACEScg -> Rec.2020 HLG, written as a 10-bit master by core SaveVideo.
+    hlgcs: { class_type: 'ImageColorSpace', inputs: { image: ['post', 1], source: 'linear ACEScg', destination: 'HDR' } },
+    hlgvid: { class_type: 'CreateVideo', inputs: { images: ['hlgcs', 0], fps: ['parts', 2], bit_depth: 10, color_space: 'HDR', codec: 'none', ...audio } },
+    hlg: { class_type: 'SaveVideo', inputs: { video: ['hlgvid', 0], filename_prefix: paths.hlgPrefix, format: 'auto', codec: 'auto' } },
     vid: { class_type: 'CreateVideo', inputs: { images: ['post', 0], fps: ['parts', 2], bit_depth: 'auto', color_space: 'sRGB', codec: 'none', ...audio } },
     save: { class_type: 'SaveVideo', inputs: { video: ['vid', 0], filename_prefix: paths.previewPrefix, format: 'auto', codec: 'auto' } },
   });
