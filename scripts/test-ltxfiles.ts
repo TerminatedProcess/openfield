@@ -16,7 +16,7 @@ import { join } from 'path';
 import { ROOT } from '../server/config.js';
 import { LTX25_ENV, LTX25_STOCK, clearLtx25Overrides, ltx25Files, ltx25Overrides, type Ltx25Slot } from '../server/graphs/ltxfiles.js';
 import { buildLtx25Graph } from '../server/graphs/ltx25.js';
-import { H3_TEXT_ENCODER_ENV } from '../server/graphs/h3.js';
+import { H3_MODEL_ENV, H3_TEXT_ENCODER_ENV } from '../server/graphs/h3.js';
 import { ENCODER_ENV, ENCODER_SLOTS, ENCODER_STOCK, clearEncoderOverrides, textEncoder, type EncoderSlot } from '../server/graphs/encoders.js';
 import { QWEN21_MODELS_ENV, QWEN21_TURBO_LORA, QWEN21_VAE, QWEN_IMAGE_ENV, QWEN_IMAGE_STOCK, buildStillsGraph, isQwen21 } from '../server/graphs/stills.js';
 import { BUNDLES, activeBundles, type Bundle } from '../server/models.js';
@@ -51,6 +51,7 @@ const setOverrides = () => { for (const s of SLOTS) process.env[LTX25_ENV[s]] = 
 // (the H3 and other text encoders too: the committed workflows name the stock ones).
 clearLtx25Overrides();
 delete process.env[H3_TEXT_ENCODER_ENV];
+for (const v of Object.values(H3_MODEL_ENV)) delete process.env[v];
 clearEncoderOverrides();
 delete process.env[QWEN_IMAGE_ENV];
 
